@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101312">
+<meta name="description" content="PROJECT BULK — food, strength training, budget and OAU preparation tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>PROJECT BULK</title>
+<style>
+:root{--bg:#0b0e0d;--panel:#141a17;--panel2:#1b2420;--line:#29342e;--text:#f3f6f3;--muted:#a4b0a8;--green:#a5f36b;--green2:#20351c;--orange:#f4c16d;--red:#ff8d8d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{max-width:1120px;margin:auto;padding:22px 18px 90px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:var(--green);color:#101710;display:grid;place-items:center;font-weight:950;font-size:19px}
+h1{font-size:20px;letter-spacing:2px;margin:0}.sub{color:var(--muted);font-size:12px;letter-spacing:1px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;padding:5px 0 15px;margin-bottom:10px}
+nav button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:9px 13px;white-space:nowrap}
+nav button.active{background:var(--green);color:#101710;border-color:var(--green);font-weight:750}
+h2{font-size:25px;margin:5px 0 4px}h3{font-size:16px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;min-width:0}
+.span-12{grid-column:span 12}.span-8{grid-column:span 8}.span-6{grid-column:span 6}.span-4{grid-column:span 4}
+.stat{font-size:29px;font-weight:800;letter-spacing:-1px}.stat small{font-size:13px;color:var(--muted);font-weight:500}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.stack{display:grid;gap:10px}
+.progress{height:8px;background:#263029;border-radius:20px;overflow:hidden;margin:10px 0}.progress>i{display:block;height:100%;background:var(--green);border-radius:20px}
+.btn{border:0;border-radius:10px;background:var(--green);color:#101710;font-weight:800;padding:10px 14px}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.btn.danger{background:#3a2020;color:#ffc1c1}
+input,select,textarea{width:100%;background:#0e1310;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px;outline:none}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field{display:grid;gap:5px}
+.formrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.check{display:flex;align-items:flex-start;gap:10px}.check input{width:auto;margin-top:4px;accent-color:var(--green)}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:3px 8px;color:var(--muted)}
+.day{font-weight:750}.meal{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.meal:last-child{border:0}.meal time{color:var(--green);font-size:12px}.meal strong{font-size:13px}
+.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:25px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#101710;padding:10px 16px;border-radius:99px;font-weight:750;display:none;z-index:5}
+@media(max-width:700px){.span-8,.span-6,.span-4{grid-column:span 12}.app{padding:16px 13px 80px}.stat{font-size:25px}.meal{grid-template-columns:65px 1fr auto}.hide-mobile{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand"><div class="mark">PB</div><div><h1>PROJECT BULK</h1><div class="sub">BUILD STRENGTH. BUILD CONSISTENCY.</div></div></div><div class="pill">PRE-OAU MODE</div></header>
+<nav id="nav">
+<button class="active" data-tab="home">Overview</button><button data-tab="food">Food planner</button><button data-tab="workout">Workout</button><button data-tab="budget">Budget</button><button data-tab="progress">Progress</button><button data-tab="countdown">OAU countdown</button>
+</nav>
+<main id="content"></main>
+<footer>Your information stays on this device. This app tracks habits and strength, not body size or calorie targets.</footer>
+</div><div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const today=()=>new Date().toISOString().slice(0,10);
+const defaults={
+ budget:15000, spent:0, purchases:[], resumption:"",
+ pantry:["Rice","Beans (7 kg)","Garri (5 kg)","Spaghetti (4 packs)","Pomo","Vegetable oil","Palm oil","Ground pepper"],
+ meals:[
+ ["7:30 AM","Breakfast","Bread and eggs + milk; add fruit if available"],
+ ["10:30 AM","Snack","Banana and groundnuts"],
+ ["1:30 PM","Lunch","Rice and beans with stew; add fish, eggs or another protein"],
+ ["4:30 PM","Afternoon meal","Noodles with egg and vegetables, or moi-moi"],
+ ["7:30 PM","Dinner","Eba and vegetable soup with fish/beans, or spaghetti with fish"]
+ ],
+ checkedMeals:[], workouts:[], logs:[], activeWeek:""
+};
+let data;try{data={...defaults,...JSON.parse(localStorage.getItem("pb-data")||"{}")}}catch(e){data={...defaults}}
+function save(){localStorage.setItem("pb-data",JSON.stringify(data))}
+function money(n){return "₦"+Number(n||0).toLocaleString("en-NG")}
+function toast(s){let t=$("#toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",1800)}
+function setTab(tab){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));render(tab);window.scrollTo(0,0)}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+const plans=[
+ {day:"Monday",name:"Upper body",items:["Push-ups — 3 × 5–8","Pull-ups — 3 × 3–5 (or assisted rows)","Backpack rows — 3 × 10","Plank — 3 × 20–30 sec"]},
+ {day:"Tuesday",name:"Recovery",items:["Easy walk","Gentle mobility and stretching"]},
+ {day:"Wednesday",name:"Lower body",items:["Squats — 3 × 12","Reverse lunges — 3 × 8 each leg","Glute bridges — 3 × 12","Calf raises — 3 × 15"]},
+ {day:"Thursday",name:"Recovery",items:["Easy walk","Gentle mobility and stretching"]},
+ {day:"Friday",name:"Full body",items:["Push-ups — 3 × 5–8","Squats — 3 × 12","Pull-ups — 3 × 3–5","Backpack rows — 3 × 10","Plank — 3 × 20 sec"]},
+ {day:"Saturday",name:"Optional activity",items:["Easy cycling, walking or a fun sport"]},
+ {day:"Sunday",name:"Rest",items:["Rest and prepare for the week"]}
+];
+function render(tab="home"){
+ const c=$("#content");
+ if(tab==="home"){
+  let mealsDone=data.checkedMeals.filter(x=>x.startsWith(today()+"|")).length;
+  let weekCount=data.workouts.filter(x=>x.date>=weekStart()).length;
+  let remain=Math.max(0,data.budget-data.spent);
+  c.innerHTML=`<div class="row"><div><div class="sub">YOUR TRAINING HQ</div><h2>Good day. Stay consistent.</h2><div class="muted">Small, repeatable habits add up.</div></div><span class="tag">${new Date().toLocaleDateString("en",{weekday:"long",day:"numeric",month:"short"})}</span></div><div class="grid" style="margin-top:18px">
+  <section class="card span-4"><div class="small">FOOD CHECK-INS TODAY</div><div class="stat">${mealsDone}<small> / 5</small></div><div class="progress"><i style="width:${mealsDone/5*100}%"></i></div><button class="btn secondary" onclick="setTab('food')">Open food planner</button></section>
+  <section class="card span-4"><div class="small">WORKOUT SESSIONS THIS WEEK</div><div class="stat">${weekCount}<small> / 3 target</small></div><div class="progress"><i style="width:${Math.min(100,weekCount/3*100)}%"></i></div><button class="btn secondary" onclick="setTab('workout')">Open workout</button></section>
+  <section class="card span-4"><div class="small">FOOD BUDGET LEFT</div><div class="stat">${money(remain)}</div><div class="small">of ${money(data.budget)} monthly budget</div><div class="progress"><i style="width:${data.budget?remain/data.budget*100:0}%"></i></div><button class="btn secondary" onclick="setTab('budget')">Manage budget</button></section>
+  <section class="card span-8"><div class="row"><h3>Today's food plan</h3><button class="btn secondary" onclick="setTab('food')">View all</button></div>${data.meals.map((m,i)=>`<div class="meal"><time>${m[0]}</time><div><strong>${m[1]}</strong><div class="small">${m[2]}</div></div><span class="tag">${data.checkedMeals.includes(today()+"|"+i)?"Done":"Planned"}</span></div>`).join("")}</section>
+  <section class="card span-4"><h3>Next training session</h3><div class="stat" style="font-size:20px">${nextPlan().day}</div><p class="muted">${nextPlan().name}</p>${nextPlan().items.map(x=>`<div class="item small">${x}</div>`).join("")}<button class="btn" style="margin-top:12px" onclick="setTab('workout')">Log a session</button></section>
+  <section class="card span-12"><div class="row"><div><h3>OAU preparation</h3><div class="small">${data.resumption?`Target date: ${new Date(data.resumption+"T00:00:00").toLocaleDateString()}`:"Set your expected resumption date when it is announced."}</div></div><button class="btn secondary" onclick="setTab('countdown')">Set date</button></div>${data.resumption?`<div class="stat">${Math.max(0,Math.ceil((new Date(data.resumption+"T00:00:00")-new Date(today()+"T00:00:00"))/86400000))}<small> days remaining</small></div>`:"<div class='muted'>No date set yet — no pressure. You can use the app without one.</div>"}</section></div>`;
+ }
+ if(tab==="food"){
+  c.innerHTML=`<div class="sub">NUTRITION ROUTINE</div><h2>Food planner</h2><p class="muted">A flexible Nigerian-food routine built around your pantry. Adjust portions to your appetite.</p><section class="card"><div class="row"><h3>Daily meal schedule</h3><span class="tag">${data.checkedMeals.filter(x=>x.startsWith(today()+"|")).length}/5 checked</span></div>${data.meals.map((m,i)=>`<div class="meal"><time>${m[0]}</time><div><strong>${m[1]}</strong><div class="small">${m[2]}</div></div><label class="check"><input type="checkbox" ${data.checkedMeals.includes(today()+"|"+i)?"checked":""} onchange="toggleMeal(${i},this.checked)"><span class="small">Done</span></label></div>`).join("")}</section><section class="card" style="margin-top:14px"><h3>Pantry checklist</h3><div class="small">Items you previously said you have. Edit this list as supplies change.</div><div id="pantry">${data.pantry.map((p,i)=>`<div class="item row"><span>${esc(p)}</span><button class="btn secondary" onclick="removePantry(${i})">Remove</button></div>`).join("")}</div><form onsubmit="addPantry(event)" class="formrow" style="margin-top:12px"><div class="field"><label>Add pantry item</label><input id="pantryNew" placeholder="e.g. oats, eggs"></div><div style="align-self:end"><button class="btn">Add item</button></div></form></section><p class="small" style="margin-top:12px">Helpful protein options include eggs, beans, fish, milk, moi-moi and groundnuts. Pomo can add variety, but try to include protein-rich foods regularly.</p>`;
+ }
+ if(tab==="workout"){
+  c.innerHTML=`<div class="sub">TRAINING PLAN</div><h2>Workout tracker</h2><p class="muted">Three strength sessions each week, with recovery days between them. Warm up first and stop if something hurts.</p><div class="grid">${plans.map((p,i)=>`<section class="card span-6"><div class="row"><h3>${p.day}</h3><span class="tag">${p.name}</span></div>${p.items.map(x=>`<div class="item small">${x}</div>`).join("")}${["Monday","Wednesday","Friday"].includes(p.day)?`<button class="btn" style="margin-top:12px" onclick="logWorkout('${p.day}')">Mark session complete</button>`:""}</section>`).join("")}</div><section class="card" style="margin-top:14px"><h3>Recent sessions</h3>${data.workouts.length?data.workouts.slice().reverse().slice(0,8).map(w=>`<div class="item row"><div><strong>${esc(w.day)} — ${esc(w.date)}</strong><div class="small">${esc(w.note||"Session completed")}</div></div><span class="tag">Done</span></div>`).join(""):"<div class='empty'>No sessions logged yet. Complete a session to start your record.</div>"}</section>`;
+ }
+ if(tab==="budget"){
+  c.innerHTML=`<div class="sub">SPENDING CONTROL</div><h2>Food budget</h2><div class="grid"><section class="card span-4"><div class="small">MONTHLY BUDGET</div><div class="stat">${money(data.budget)}</div><div class="small">Your selected extra-food budget</div></section><section class="card span-4"><div class="small">SPENT</div><div class="stat">${money(data.spent)}</div></section><section class="card span-4"><div class="small">REMAINING</div><div class="stat">${money(Math.max(0,data.budget-data.spent))}</div></section></div><section class="card" style="margin-top:14px"><h3>Set monthly budget</h3><div class="formrow"><div class="field"><label>Budget (₦)</label><input id="budgetInput" type="number" min="0" value="${data.budget}"></div><div style="align-self:end"><button class="btn" onclick="setBudget()">Save budget</button></div></div><div class="progress"><i style="width:${data.budget?Math.min(100,data.spent/data.budget*100):0}%"></i></div><div class="small">${data.budget?Math.round(data.spent/data.budget*100):0}% used</div></section><section class="card" style="margin-top:14px"><h3>Record a purchase</h3><div class="formrow"><div class="field"><label>Item</label><input id="purchaseName" placeholder="Eggs, fish, groundnuts..."></div><div class="field"><label>Amount (₦)</label><input id="purchaseAmount" type="number" min="1" placeholder="1500"></div></div><button class="btn" style="margin-top:12px" onclick="addPurchase()">Add purchase</button></section><section class="card" style="margin-top:14px"><h3>Purchase history</h3>${data.purchases.length?data.purchases.slice().reverse().map((p,i)=>`<div class="item row"><div><strong>${esc(p.name)}</strong><div class="small">${esc(p.date)}</div></div><strong>${money(p.amount)}</strong></div>`).join(""):"<div class='empty'>No purchases recorded.</div>"}</section></div>`;
+ }
+ if(tab==="progress"){
+  c.innerHTML=`<div class="sub">CONSISTENCY OVER TIME</div><h2>Progress tracker</h2><p class="muted">Track strength milestones, how exercises feel and training consistency. No body measurements required.</p><section class="card"><h3>Log a strength milestone</h3><div class="formrow"><div class="field"><label>Exercise</label><select id="exercise"><option>Push-ups</option><option>Pull-ups</option><option>Squats</option><option>Backpack rows</option><option>Plank</option><option>Other</option></select></div><div class="field"><label>Best comfortable reps / seconds</label><input id="result" type="number" min="1" placeholder="e.g. 8"></div></div><div class="field" style="margin-top:10px"><label>Notes (optional)</label><input id="progressNote" placeholder="e.g. smoother form, felt more controlled"></div><button class="btn" style="margin-top:12px" onclick="addProgress()">Save milestone</button></section><section class="card" style="margin-top:14px"><h3>Your milestones</h3>${data.logs.length?data.logs.slice().reverse().map(l=>`<div class="item"><div class="row"><strong>${esc(l.exercise)}</strong><span class="tag">${esc(l.value)} ${l.exercise==="Plank"?"sec":"reps"}</span></div><div class="small">${esc(l.date)} ${l.note?"· "+esc(l.note):""}</div></div>`).join(""):"<div class='empty'>Your first milestone will appear here.</div>"}</section><section class="card" style="margin-top:14px"><h3>Training consistency</h3><div class="stat">${data.workouts.length}<small> sessions logged in total</small></div><div class="small">Focus on good technique and gradual improvement, not comparing yourself with others.</div></section>`;
+ }
+ if(tab==="countdown"){
+  c.innerHTML=`<div class="sub">GET READY FOR CAMPUS</div><h2>OAU countdown</h2><p class="muted">Resumption date not confirmed? Leave this blank and set it when the school announces it.</p><section class="card"><h3>Set expected resumption date</h3><div class="formrow"><div class="field"><label>Resumption date</label><input id="resumptionDate" type="date" value="${data.resumption}"></div><div style="align-self:end"><button class="btn" onclick="saveDate()">Save date</button></div></div>${data.resumption?`<div style="margin-top:22px"><div class="small">COUNTDOWN</div><div class="stat" style="font-size:42px">${Math.max(0,Math.ceil((new Date(data.resumption+"T00:00:00")-new Date(today()+"T00:00:00"))/86400000))}<small> days</small></div><div class="small">${new Date(data.resumption+"T00:00:00").toDateString()}</div></div>`:"<div class='empty' style='margin-top:14px'>Your countdown will appear here once you set a date.</div>"}</section><section class="card" style="margin-top:14px"><h3>Pre-resumption checklist</h3>${["Build a consistent sleep routine","Practise a manageable workout schedule","Plan food and basic groceries","Check school registration and timetable updates","Prepare study materials and essentials"].map((x,i)=>`<div class="item check"><input type="checkbox" id="prep${i}" onchange="savePrep(${i},this.checked)" ${data["prep"+i]?"checked":""}><label for="prep${i}" style="margin:0;color:var(--text)">${x}</label></div>`).join("")}</section>`;
+ }
+}
+function weekStart(){let d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}
+function nextPlan(){let d=new Date().getDay();let map={0:plans[0],1:plans[0],2:plans[2],3:plans[2],4:plans[4],5:plans[4],6:plans[6]};return map[d]}
+function toggleMeal(i,v){let k=today()+"|"+i;data.checkedMeals=v?[...data.checkedMeals,k]:data.checkedMeals.filter(x=>x!==k);save();render("food")}
+function removePantry(i){data.pantry.splice(i,1);save();render("food")}
+function addPantry(e){e.preventDefault();let v=$("#pantryNew").value.trim();if(v){data.pantry.push(v);save();render("food")}}
+function logWorkout(day){data.workouts.push({day,date:today(),note:"Strength session"});save();toast("Session logged");render("workout")}
+function setBudget(){let v=Number($("#budgetInput").value);if(v>=0){data.budget=v;save();render("budget");toast("Budget saved")}}
+function addPurchase(){let name=$("#purchaseName").value.trim(),amount=Number($("#purchaseAmount").value);if(!name||amount<=0){toast("Enter an item and valid amount");return}data.purchases.push({name,amount,date:today()});data.spent+=amount;save();render("budget");toast("Purchase recorded")}
+function addProgress(){let exercise=$("#exercise").value,value=Number($("#result").value),note=$("#progressNote").value.trim();if(value<=0){toast("Enter a valid result");return}data.logs.push({exercise,value,note,date:today()});save();render("progress");toast("Milestone saved")}
+function saveDate(){data.resumption=$("#resumptionDate").value;save();render("countdown");toast("Date saved")}
+function savePrep(i,v){data["prep"+i]=v;save()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
